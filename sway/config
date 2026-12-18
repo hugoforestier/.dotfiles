@@ -26,7 +26,7 @@ include /etc/sway/config-vars.d/*
 ### Output configuration
 #
 # Default wallpaper (more resolutions are available in /usr/share/backgrounds/sway/)
-output * bg ~/Pictures/image00001.jpeg fill
+output * bg ~/Pictures/550963.jpg fill
 
 #
 # You can get the names of your outputs by running: swaymsg -t get_outputs
@@ -43,6 +43,9 @@ output * bg ~/Pictures/image00001.jpeg fill
 # This will lock your screen after 300 seconds of inactivity, then turn off
 # your displays after another 300 seconds, and turn your screens back on when
 # resumed. It will also lock your screen before your computer goes to sleep.
+
+### Import environment variables into systemd user session
+exec systemctl --user import-environment XDG_CURRENT_DESKTOP WAYLAND_DISPLAY DISPLAY
 
 ### Notification daemon
 exec mako
@@ -99,6 +102,10 @@ input type:touchpad {
     bindsym XF86AudioLowerVolume exec amixer set Master 5%-
     bindsym XF86AudioMute exec amixer set Master toggle
 
+    # Brightness controls
+    bindsym XF86MonBrightnessUp exec light -A 5
+    bindsym XF86MonBrightnessDown exec light -U 5
+
     # Alternative volume controls (if media keys don't work)
     bindsym $mod+equal exec amixer set Master 5%+
     bindsym $mod+Shift+equal exec amixer set Master 5%-
@@ -112,6 +119,11 @@ input type:touchpad {
 
     # Audio output selection menu
     bindsym $mod+Shift+a exec ~/.config/sway/audio-menu.sh
+
+    bindsym $mod+u exec ~/.config/sway/copilot-menu.sh
+
+    # Hex dictation toggle
+    bindsym $mod+t exec /home/hugoforestier/.local/bin/hex dictation toggle
 #
 # Moving around:
 #
@@ -230,19 +242,7 @@ bindsym $mod+r mode "resize"
 #
 # Read `man 5 sway-bar` for more information about this section.
 bar {
-    position top
-
-    # When the status_command prints a new line to stdout, swaybar updates.
-    # The default just shows the current date and time.
-    status_command ~/.config/sway/status.sh
-
-
-    #swaybar_command waybar
-    colors {
-        statusline #ffffff
-        background #323232
-        inactive_workspace #323232 #323232 #888888
-    }
+    swaybar_command waybar
 }
 
 #bar {

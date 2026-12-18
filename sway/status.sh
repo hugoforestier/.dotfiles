@@ -4,7 +4,7 @@
 handle_click() {
     local element=$1
     local button=$2
-
+    
     if [[ "$element" == "wifi" ]]; then
         case $button in
             1) # Left click on wifi - open wifi menu
@@ -44,24 +44,24 @@ wifi_menu() {
     # Scan for networks
     nmcli device wifi rescan 2>/dev/null
     sleep 1
-
+    
     # Get list of available networks
     networks=$(nmcli -f SSID,SECURITY,SIGNAL device wifi list | tail -n +2)
-
+    
     # Use rofi to select network (or dmenu as fallback)
     if command -v rofi &> /dev/null; then
         selected=$(echo "$networks" | rofi -dmenu -i -p "Select WiFi Network")
     else
         selected=$(echo "$networks" | dmenu -i -p "Select WiFi Network")
     fi
-
+    
     if [[ -n "$selected" ]]; then
         # Extract SSID (first column)
         ssid=$(echo "$selected" | awk '{print $1}')
-
+        
         # Check if network requires password
         security=$(echo "$selected" | awk '{print $2}')
-
+        
         if [[ "$security" != "--" ]]; then
             # Network requires password
             if command -v rofi &> /dev/null; then
@@ -69,7 +69,7 @@ wifi_menu() {
             else
                 password=$(dmenu -p "Enter password for $ssid" </dev/null)
             fi
-
+            
             if [[ -n "$password" ]]; then
                 nmcli device wifi connect "$ssid" password "$password"
             fi
@@ -117,7 +117,7 @@ while true; do
     else
         WIFI_TEXT="📡 N/A"
     fi
-
+    
     # Get bluetooth information
     if command -v bluetoothctl &> /dev/null; then
         BT_POWER=$(bluetoothctl show 2>/dev/null | grep "Powered:" | awk '{print $2}')
@@ -135,12 +135,12 @@ while true; do
     else
         BT_TEXT=""  # Bluetooth not available
     fi
-
+    
     # Get volume and audio output information
     VOLUME_INFO=$(amixer get Master 2>/dev/null)
     VOLUME=$(echo "$VOLUME_INFO" | grep -o '\[[0-9]*%\]' | head -1 | tr -d '[]%')
     MUTED=$(echo "$VOLUME_INFO" | grep -o '\[off\]')
-
+    
     # Get current audio output device (PipeWire)
     if command -v wpctl &> /dev/null; then
         AUDIO_SINK=$(wpctl status 2>/dev/null | grep -A 20 "Sinks:" | grep "│.*\*" | head -1 | sed -E 's/.*\*\s+[0-9]+\.\s+(.*)\s+\[vol:.*/\1/' | xargs)
@@ -174,7 +174,7 @@ while true; do
     else
         AUDIO_OUTPUT=""
     fi
-
+    
     # Choose volume icon based on level and mute status
     if [[ -n "$MUTED" ]]; then
         VOLUME_ICON="🔇"  # Muted
@@ -205,10 +205,10 @@ while true; do
             VOLUME_TEXT="$VOLUME%"
         fi
     fi
-
+    
     BATTERY=$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null || echo "N/A")
     STATUS=$(cat /sys/class/power_supply/BAT0/status 2>/dev/null || echo "")
-
+    
     # Choose battery icon based on level and status
     if [[ "$STATUS" == "Charging" ]]; then
         BATTERY_ICON="🔌"  # Charging icon
@@ -225,7 +225,14 @@ while true; do
     else
         BATTERY_ICON="🪫"  # <10% (critical)
     fi
+    
+    COPILOT_BAR_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/legrand-ai-extender/bar.txt"
+    if [[ -r "$COPILOT_BAR_FILE" ]]; then
+        COPILOT_TEXT=$(<"$COPILOT_BAR_FILE")
+    else
+        COPILOT_TEXT=""
+    fi
 
-    echo "$WIFI_TEXT  $BT_TEXT  $VOLUME_ICON $VOLUME_TEXT  $BATTERY_ICON $BATTERY%  📅 $(date +'%Y-%m-%d %H:%M')"
+    echo "${COPILOT_TEXT:+$COPILOT_TEXT  }$WIFI_TEXT  $BT_TEXT  $VOLUME_ICON $VOLUME_TEXT  $BATTERY_ICON $BATTERY%  📅 $(date +'%Y-%m-%d %H:%M')"
     sleep 1
 done
